@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kinku · Mapa de proyectos</title>
+  <meta name="description" content="Geovisor de proyectos Kinku: ubicación, conectividad y entorno.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <!-- ================= Bienvenida 3D ================= -->
+  <section id="intro" class="intro-screen" aria-label="Bienvenida">
+    <div id="intro3d" class="intro-3d" aria-hidden="true"></div>
+    <div class="intro-bg" aria-hidden="true">
+      <div class="intro-grid"></div>
+      <div class="radar"><span></span><span></span><span></span></div>
+      <div id="introPins"></div>
+    </div>
+    <div class="intro-scrim" aria-hidden="true"></div>
+
+    <div class="intro-hud" aria-hidden="true">
+      <div class="hud-cap"><i class="rec"></i><span id="hudCaption">Bogotá D.C.</span></div>
+      <div class="hud-coords" id="hudCoords">4.6600° N · 74.0900° O</div>
+    </div>
+
+    <button type="button" id="introSkip" class="intro-skip">Saltar ›</button>
+
+    <div class="intro-content">
+      <p class="intro-eyebrow">SmartGeoSolutions presenta</p>
+      <div class="intro-logo"><img src="assets/img/logo-kinku.png" alt="Kinku · Espacios que conectan" width="500" height="142"></div>
+      <h2 class="intro-title">Tu proyecto,<br>en el mapa que <span class="hl">convence</span></h2>
+      <p class="intro-sub">Ubicación, entorno y conectividad de cada proyecto Kinku — en un solo vistazo.</p>
+
+      <ul class="intro-chips" id="introChips">
+        <li>🚌 Transporte</li><li>🛍️ Comercio</li><li>🎓 Educación</li><li>🌳 Parques</li><li>🏥 Salud</li>
+      </ul>
+
+      <div class="intro-progress" aria-live="polite">
+        <div class="bar"><i id="introBar"></i></div>
+        <p id="introStatus">Cargando proyectos…</p>
+      </div>
+
+      <!-- intro-stats oculto pero necesario para el JS -->
+      <div class="intro-stats" style="display:none" aria-hidden="true">
+        <div><b data-count="4">0</b><span>proyectos en el mapa</span></div>
+        <div><b data-count="1" data-suffix=" km">0</b><span>de entorno analizado</span></div>
+        <div><b data-count="1">0</b><span>clic para WhatsApp</span></div>
+      </div>
+
+      <button type="button" id="introEnter" class="btn btn-grad intro-enter" disabled>Explorar el mapa <span aria-hidden="true">→</span></button>
+    </div>
+
+    <p class="intro-foot">SmartGeoSolutions · Soluciones geoespaciales a medida</p>
+  </section>
+
+  <header class="topbar">
+    <a class="brand" href="https://kinku.com.co/es/inicio/" target="_blank" rel="noopener" aria-label="Ir al sitio de Kinku">
+      <img src="assets/img/logo-kinku.png" alt="Kinku" class="brand-logo">
+    </a>
+    <div class="brand-sep" aria-hidden="true"></div>
+    <div class="brand-sgs">
+      <span class="sgs-label">por</span>
+      <span class="sgs-name">SmartGeo<wbr>Solutions</span>
+    </div>
+    <div class="title">
+      <h1>Mapa de proyectos</h1>
+      <p>Ubicación, conectividad y entorno</p>
+    </div>
+    <nav class="top-actions" aria-label="Acciones">
+      <button id="btnCompare" class="btn btn-outline" type="button">
+        <span class="long">Comparar entornos</span><span class="short">Comparar</span>
+      </button>
+      <button id="btnAll" class="btn btn-grad" type="button">
+        <span class="long">Ver todos los proyectos</span><span class="short">Ver todos</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <div id="map" aria-label="Mapa de proyectos Kinku"></div>
+
+    <aside id="panel" class="panel">
+      <div id="handle" class="handle" role="button" tabindex="0" aria-label="Mostrar u ocultar el panel">
+        <div class="bar"></div>
+        <div class="peek"><div id="peekText"></div><span class="chev" aria-hidden="true">⌃</span></div>
+      </div>
+
+      <div id="panelScroll" class="panel-scroll">
+        <div class="intro">
+          <p class="eyebrow">Ubicación</p>
+          <h2 class="h-up">Mapa de <span class="hl">proyectos</span></h2>
+          <p class="lead">Zonas estratégicas de Bogotá con excelente conectividad y valorización.</p>
+        </div>
+
+        <div id="filters" class="chips" role="group" aria-label="Filtrar proyectos"></div>
+        <div id="projectList" class="plist"></div>
+
+        <section id="overview" hidden></section>
+        <section id="detail"></section>
+
+        <section class="card" id="metrikuCard">
+          <div class="row">
+            <div>
+              <p class="eyebrow sm">Inmobiliaria Métriku</p>
+              <h3>Inventario <span class="tag">DEMO</span></h3>
+              <p class="muted small">Inmuebles de <b>ejemplo</b> para mostrar cómo el geovisor también sirve para arrendar, vender o comprar.</p>
+            </div>
+            <label class="switch" title="Mostrar inventario de ejemplo">
+              <input type="checkbox" id="mtkToggle"><span></span>
+            </label>
+          </div>
+          <ul class="mlist" id="mtkList"></ul>
+        </section>
+      </div>
+
+      <footer class="panel-foot">Prototipo elaborado por SmartGeoSolutions</footer>
+    </aside>
+
+    <a id="fabWa" class="fab-wa" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" title="Escríbenos por WhatsApp">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.66 15l-1.3 4.74 4.86-1.27A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-2.88.75.77-2.8-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.13-.16.24-.63.8-.78.96-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.85 2.04 4.76 4.76 0 0 0 1 2.53 10.9 10.9 0 0 0 4.17 3.69c1.55.67 2.16.73 2.94.61.47-.07 1.46-.6 1.66-1.17.2-.58.2-1.07.15-1.17-.06-.11-.22-.17-.47-.29z"/></svg>
+    </a>
+  </main>
+
+  <dialog id="compareDlg" class="dlg" aria-labelledby="cmpTitle">
+    <div class="dlg-head">
+      <div>
+        <p class="eyebrow sm">Entorno en 1 km</p>
+        <h2 id="cmpTitle" class="h-up">Comparar <span class="hl">proyectos</span></h2>
+      </div>
+      <button type="button" class="icon-btn" id="cmpClose" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="cmpBody" class="dlg-body"></div>
+    <p class="note">Conteos de OpenStreetMap en un radio de 1 km. Dependen de lo registrado en OSM y son una referencia, no un estudio de mercado.</p>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/services.js"></script>
+  <script src="assets/js/map.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/intro.js"></script>
+</body>
+</html>
